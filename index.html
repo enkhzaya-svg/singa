@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сингапурын Маркетинг & IT Нийцэл (Compliance)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chosen Palette: Corporate Trust (Slate backgrounds, Deep Blue primary, Emerald Green for success/compliance, Amber for warnings/attention) -->
+    <!-- Application Structure Plan: A single-page dashboard with a side/top navigation. 
+         Sections: 
+         1. 'Танилцуулга' (Intro to SG market & Compliance), 
+         2. 'Хууль эрх зүй' (Key regulations like PDPA interactive cards), 
+         3. 'Үйл ажиллагааны План' (Interactive step-by-step roadmap requested by user), 
+         4. 'Дата Анализ' (Interactive charts showing market trends & compliance risks). 
+         This structure logically moves the user from understanding the 'what' and 'why' to the 'how' (action plan), supported by data. -->
+    <!-- Visualization & Content Choices: 
+         - Interactive Timeline (HTML/JS): For the action plan to clearly show sequential steps. 
+         - Bar Chart (Chart.js): Compare marketing channels by effectiveness vs. compliance difficulty. 
+         - Doughnut Chart (Chart.js): Show recommended budget allocation including compliance costs. 
+         - Accordion/Cards (HTML/JS): For summarizing complex laws (PDPA, Spam Control) without overwhelming text. 
+         Confirming NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. All icons are Unicode. -->
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #0f172a; /* slate-900 */
+        }
+
+        /* Chart Container Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+
+        .tab-btn.active {
+            background-color: #1e3a8a; /* blue-900 */
+            color: white;
+            border-left: 4px solid #3b82f6; /* blue-500 */
+        }
+        
+        .step-item.active .step-indicator {
+            background-color: #1e3a8a;
+            color: white;
+            border-color: #1e3a8a;
+        }
+        
+        .step-item.active .step-content {
+            display: block;
+        }
+        
+        .step-content {
+            display: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen">
+
+    <!-- Navigation Sidebar -->
+    <nav class="w-full md:w-64 bg-slate-900 text-slate-300 flex-shrink-0 shadow-xl z-10 md:min-h-screen">
+        <div class="p-6">
+            <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+                <span>🇸🇬</span> SG Tech Marketing
+            </h1>
+            <p class="text-xs text-slate-400 mt-2">IT Compliance & Стратеги</p>
+        </div>
+        <ul class="flex flex-col mt-4">
+            <li>
+                <button onclick="switchTab('intro')" id="tab-intro" class="tab-btn active w-full text-left px-6 py-4 hover:bg-slate-800 transition-colors flex items-center gap-3">
+                    <span class="text-xl">📊</span> Ерөнхий тойм
+                </button>
+            </li>
+            <li>
+                <button onclick="switchTab('compliance')" id="tab-compliance" class="tab-btn w-full text-left px-6 py-4 hover:bg-slate-800 transition-colors flex items-center gap-3 border-l-4 border-transparent">
+                    <span class="text-xl">⚖️</span> Хууль & Нийцэл
+                </button>
+            </li>
+            <li>
+                <button onclick="switchTab('plan')" id="tab-plan" class="tab-btn w-full text-left px-6 py-4 hover:bg-slate-800 transition-colors flex items-center gap-3 border-l-4 border-transparent">
+                    <span class="text-xl">🗺️</span> Ажиллах План
+                </button>
+            </li>
+            <li>
+                <button onclick="switchTab('data')" id="tab-data" class="tab-btn w-full text-left px-6 py-4 hover:bg-slate-800 transition-colors flex items-center gap-3 border-l-4 border-transparent">
+                    <span class="text-xl">📈</span> Дата & Анализ
+                </button>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+        
+        <!-- SECTION 1: Ерөнхий тойм (Intro) -->
+        <section id="section-intro" class="fade-in block">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Сингапурт IT Маркетинг хийх нь</h2>
+                <p class="text-slate-600 text-lg">Зүүн Өмнөд Азийн технологийн төвд хэрхэн аюулгүй, хуульд нийцтэйгээр нэвтрэх вэ?</p>
+            </header>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+                <p class="text-slate-700 leading-relaxed mb-4">
+                    Сингапур нь дэлхийн хамгийн өндөр хөгжилтэй дижитал эдийн засагтай орнуудын нэг боловч, үүнийгээ дагаад өгөгдлийн аюулгүй байдал, хувийн мэдээллийг хамгаалах тал дээр <strong>маш хатуу хууль дүрэмтэй (IT Compliance)</strong>. B2B эсвэл B2C IT бүтээгдэхүүн, үйлчилгээг сурталчлахын тулд зөвхөн "сайн сурталчилгаа" хангалтгүй бөгөөд "хуульд бүрэн нийцсэн өгөгдлийн менежмент" шаардагдана.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                    <div class="bg-blue-50 p-5 rounded-lg border border-blue-100">
+                        <div class="text-3xl mb-2">🚀</div>
+                        <h4 class="font-bold text-blue-900 mb-1">Өндөр боломж</h4>
+                        <p class="text-sm text-slate-600">Азийн зах зээлд гарах төв цэг. Гадаадын IT компаниудад нээлттэй.</p>
+                    </div>
+                    <div class="bg-amber-50 p-5 rounded-lg border border-amber-100">
+                        <div class="text-3xl mb-2">🛡️</div>
+                        <h4 class="font-bold text-amber-900 mb-1">Хатуу хяналт</h4>
+                        <p class="text-sm text-slate-600">PDPA (Хувь хүний мэдээллийг хамгаалах хууль)-ийн торгууль маш өндөр.</p>
+                    </div>
+                    <div class="bg-emerald-50 p-5 rounded-lg border border-emerald-100">
+                        <div class="text-3xl mb-2">🤝</div>
+                        <h4 class="font-bold text-emerald-900 mb-1">Итгэлцэл (Trust)</h4>
+                        <p class="text-sm text-slate-600">Сингапурын харилцагчид бүтээгдэхүүнээс илүү танай compliance-д итгэдэг.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="switchTab('compliance')" class="bg-blue-900 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-800 transition-colors flex items-center gap-2">
+                Хууль эрх зүйн шаардлагуудыг харах <span>→</span>
+            </button>
+        </section>
+
+        <!-- SECTION 2: Хууль & Нийцэл (Compliance) -->
+        <section id="section-compliance" class="fade-in hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">IT Маркетеруудын мэдэх ёстой хуулиуд</h2>
+                <p class="text-slate-600 text-lg">Сингапурт маркетингийн кампанит ажил эхлүүлэхээс өмнө дараах нийцлүүдийг хангасан байх шаардлагатай.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <!-- PDPA Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-blue-900">1. PDPA</h3>
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full">Хамгийн чухал</span>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-500 mb-2">Personal Data Protection Act (2012)</p>
+                    <p class="text-slate-700 text-sm mb-4">Хувь хүний мэдээллийг (нэр, имэйл, утас, IP хаяг гэх мэт) цуглуулах, ашиглах, задруулахыг зохицуулдаг үндсэн хууль.</p>
+                    <ul class="text-sm text-slate-600 space-y-2 mb-4">
+                        <li>✅ <strong>Зөвшөөрөл (Consent):</strong> Дата цуглуулахдаа заавал тодорхой зөвшөөрөл авна.</li>
+                        <li>✅ <strong>Зорилго (Purpose):</strong> Ямар зорилгоор дата авч байгаагаа мэдэгдэх ёстой.</li>
+                        <li>✅ <strong>Устгах (Retention):</strong> Шаардлагагүй болсон датаг устгах үүрэгтэй.</li>
+                    </ul>
+                    <div class="bg-red-50 text-red-700 p-3 rounded text-xs">
+                        ⚠️ <strong>Торгууль:</strong> Хууль зөрчсөн тохиолдолд байгууллагын жилийн орлогын 10% эсвэл 1 сая SGD (аль өндөр нь) хүртэл торгоно.
+                    </div>
+                </div>
+
+                <!-- Spam Control Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-emerald-900">2. Spam Control Act</h3>
+                        <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">Имэйл маркетинг</span>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-500 mb-2">Бөөнөөр илгээх зурвасын зохицуулалт</p>
+                    <p class="text-slate-700 text-sm mb-4">Цахим шуудан болон мессежээр (SMS, WhatsApp) сурталчилгаа илгээхийг зохицуулна.</p>
+                    <ul class="text-sm text-slate-600 space-y-2 mb-4">
+                        <li>✅ <strong>< ADV > шошго:</strong> Имэйлийн гарчигт заавал [ADV] гэж бичих.</li>
+                        <li>✅ <strong>Unsubscribe:</strong> Харилцагч хэзээ ч бүртгэлээс цуцлах (opt-out) боломжтой байх.</li>
+                        <li>✅ <strong>Хугацаа:</strong> Unsubscribe хийснээс хойш 10 хоногийн дотор жагсаалтаас хасах.</li>
+                    </ul>
+                    <div class="bg-slate-50 p-3 border border-slate-200 rounded text-xs text-slate-600">
+                        💡 B2B маркетинг хийж байсан ч энэ хууль үйлчилнэ. Хүйтэн имэйл (Cold Email) илгээхдээ маш болгоомжтой байх хэрэгтэй.
+                    </div>
+                </div>
+
+                <!-- MAS Guidelines (For Fintech/IT) -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:col-span-2">
+                    <div class="flex items-center mb-4">
+                        <h3 class="text-xl font-bold text-slate-800 mr-4">3. MAS Guidelines (Хэрэв Санхүүгийн IT бол)</h3>
+                        <span class="text-2xl">🏦</span>
+                    </div>
+                    <p class="text-slate-700 text-sm mb-2">Monetary Authority of Singapore (Сингапурын Төв Банк). Хэрэв танай IT бүтээгдэхүүн санхүү, төлбөр тооцоо, банкны салбартай холбогддог бол маркетингийн мессеждээ хэтрүүлэг ашиглах, баталгаагүй амлалт өгөх хориотой. Аюулгүй байдлын сертификатуудаа (ISO 27001, SOC2) маркетингдаа голчлон ашиглах хэрэгтэй.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: Ажиллах План (Action Plan) -->
+        <section id="section-plan" class="fade-in hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">IT Маркетинг нэвтрүүлэх: 5 Алхамт План</h2>
+                <p class="text-slate-600 text-lg">Сингапурын зах зээлд compliance зөрчихгүйгээр хэрхэн ажиллаж эхлэх вэ? Алхам бүр дээр дарж дэлгэрэнгүйг харна уу.</p>
+            </header>
+
+            <div class="max-w-3xl bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                
+                <!-- Step 1 -->
+                <div class="step-item active mb-6" onclick="toggleStep(this)">
+                    <div class="flex items-center cursor-pointer group">
+                        <div class="step-indicator w-10 h-10 rounded-full border-2 border-slate-300 flex items-center justify-center font-bold text-slate-500 mr-4 transition-colors">1</div>
+                        <h3 class="text-lg font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Дэд бүтэц ба Бодлого (Privacy Policy) бэлтгэх</h3>
+                    </div>
+                    <div class="step-content ml-14 mt-3 pl-4 border-l-2 border-blue-200">
+                        <p class="text-sm text-slate-600 mb-3">Вэбсайт болон аппликейшн дээрээ Сингапурын PDPA-д нийцсэн "Нууцлалын бодлого", "Үйлчилгээний нөхцөл"-ийг байршуулах. Үүнийг заавал орон нутгийн хуульчаар хянуулах нь зүйтэй.</p>
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs">
+                            <strong class="text-blue-800">Хийх ажил:</strong> Cookie banner тохируулах, Privacy Policy хуудас үүсгэх, DPO (Data Protection Officer) томилж холбоо барих мэдээллийг ил тавих.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-item mb-6" onclick="toggleStep(this)">
+                    <div class="flex items-center cursor-pointer group">
+                        <div class="step-indicator w-10 h-10 rounded-full border-2 border-slate-300 flex items-center justify-center font-bold text-slate-500 mr-4 transition-colors">2</div>
+                        <h3 class="text-lg font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Маркетингийн Дата баазыг цэвэрлэх</h3>
+                    </div>
+                    <div class="step-content ml-14 mt-3 pl-4 border-l-2 border-slate-200 hidden">
+                        <p class="text-sm text-slate-600 mb-3">Хэрэв өмнө нь Сингапурын харилцагчдын дата байгаа бол тэднээс маркетингийн имэйл авах зөвшөөрөл (Opt-in) өгсөн эсэхийг шалгах. Зөвшөөрөлгүй дата руу сурталчилгаа илгээхийг хатуу хориглоно.</p>
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs">
+                            <strong class="text-blue-800">Хийх ажил:</strong> DNC (Do Not Call) Registry шалгах. Сингапурт утсаар эсвэл мессежээр маркетинг хийх бол дугаар нь DNC жагсаалтад байгаа эсэхийг шалгах үүрэгтэй.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step-item mb-6" onclick="toggleStep(this)">
+                    <div class="flex items-center cursor-pointer group">
+                        <div class="step-indicator w-10 h-10 rounded-full border-2 border-slate-300 flex items-center justify-center font-bold text-slate-500 mr-4 transition-colors">3</div>
+                        <h3 class="text-lg font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">B2B Агуулгын Стратеги (Trust-based)</h3>
+                    </div>
+                    <div class="step-content ml-14 mt-3 pl-4 border-l-2 border-slate-200 hidden">
+                        <p class="text-sm text-slate-600 mb-3">Сингапур дахь IT шийдвэр гаргагчид (CIO, CTO) техникийн үзүүлэлтээс гадна аюулгүй байдлыг хамгийн их анхаардаг. Тиймээс контент маркетинг нь үүнд чиглэх ёстой.</p>
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs">
+                            <strong class="text-blue-800">Контентын санаа:</strong> "Хэрхэн манай систем PDPA-д нийцэж ажилладаг вэ?", Case studies, Whitepapers, ISO сертификатын тайлангууд.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="step-item mb-6" onclick="toggleStep(this)">
+                    <div class="flex items-center cursor-pointer group">
+                        <div class="step-indicator w-10 h-10 rounded-full border-2 border-slate-300 flex items-center justify-center font-bold text-slate-500 mr-4 transition-colors">4</div>
+                        <h3 class="text-lg font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Сувгуудыг сонгох ба Тохируулах</h3>
+                    </div>
+                    <div class="step-content ml-14 mt-3 pl-4 border-l-2 border-slate-200 hidden">
+                        <p class="text-sm text-slate-600 mb-3">LinkedIn бол Сингапурын B2B IT маркетингийн хамгийн хүчтэй суваг. Харин хүйтэн имэйл (Cold email) илгээх бол зөвхөн корпорацийн имэйл хаяг руу, тодорхой үнэ цэнэ санал болгосон, Unsubscribe линктэй илгээнэ.</p>
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs">
+                            <strong class="text-blue-800">Хэрэглүүрүүд:</strong> HubSpot эсвэл Salesforce ашиглан GDPR/PDPA compliance тохиргоог асаах.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="step-item" onclick="toggleStep(this)">
+                    <div class="flex items-center cursor-pointer group">
+                        <div class="step-indicator w-10 h-10 rounded-full border-2 border-slate-300 flex items-center justify-center font-bold text-slate-500 mr-4 transition-colors">5</div>
+                        <h3 class="text-lg font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">Үнэлгээ ба Тогтмол Аудит</h3>
+                    </div>
+                    <div class="step-content ml-14 mt-3 pl-4 border-l-2 border-slate-200 hidden">
+                        <p class="text-sm text-slate-600 mb-3">Маркетингийн кампанит ажил эхэлсний дараа цуглуулж буй дата хэрхэн хадгалагдаж байгааг улирал тутам аудит хийх. Гуравдагч талын (3rd party) маркетингийн агентлаг хөлсөлсөн ч хариуцлагыг танай компани хүлээнэ.</p>
+                        <div class="bg-slate-50 p-3 rounded border border-slate-200 text-xs">
+                            <strong class="text-blue-800">Санамж:</strong> Vendor Risk Assessment хийх. Ашиглаж буй маркетингийн програм хангамжууд чинь өөрсдөө найдвартай эсэхийг шалгах.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 4: Дата & Анализ (Data Dashboard) -->
+        <section id="section-data" class="fade-in hidden">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Зах зээлийн дата ба Үзүүлэлтүүд</h2>
+                <p class="text-slate-600 text-lg">Сингапурын B2B технологийн зах зээл дэх маркетингийн сувгуудын үр ашиг болон нийцлийн эрсдэл.</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Chart 1 -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 text-center">Сувгийн Үр дүн vs Хуулийн Эрсдэл</h3>
+                    <p class="text-xs text-slate-500 text-center mb-4">Аль сувгаар маркетинг хийх нь илүү үр дүнтэй бөгөөд дата алдагдах/хууль зөрчих эрсдэлтэй вэ?</p>
+                    <!-- Chart Container -->
+                    <div class="chart-container flex-grow">
+                        <canvas id="scatterChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-sm text-slate-600 text-center">
+                        <em>* Баруун дээд буланд байх тусам үр дүн өндөр боловч эрсдэл (Compliance risk) өндөр тул хяналт шаардана.</em>
+                    </div>
+                </div>
+
+                <!-- Chart 2 -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 text-center">IT Худалдан авагчдын Шийдвэрт нөлөөлөгч</h3>
+                    <p class="text-xs text-slate-500 text-center mb-4">Сингапурын компаниуд шинэ IT шийдэл авахдаа юуг хамгийн их анхаардаг вэ? (Судалгааны жишээ)</p>
+                    <!-- Chart Container -->
+                    <div class="chart-container flex-grow">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-sm text-slate-600 text-center">
+                        <em>* Дата аюулгүй байдал, нийцэл нь үнэ болон функцээс илүү чухал үзүүлэлт болсон.</em>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 bg-blue-50 border-l-4 border-blue-500 p-4 rounded text-slate-700 text-sm">
+                <strong>Дүгнэлт:</strong> Сингапурын зах зээлд маркетинг хийх төсвийнхөө тодорхой хувийг зөвхөн сурталчилгаанд бус, хууль зүйн зөвлөх үйлчилгээ болон өгөгдөл хамгаалах системд (Compliance Tech) зориулах нь урт хугацааны стратегийн гол цөм юм.
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Navigation Logic ---
+        function switchTab(tabId) {
+            // Hide all sections
+            const sections = ['intro', 'compliance', 'plan', 'data'];
+            sections.forEach(id => {
+                document.getElementById('section-' + id).classList.add('hidden');
+                document.getElementById('tab-' + id).classList.remove('active', 'border-blue-500', 'bg-slate-800');
+                document.getElementById('tab-' + id).classList.add('border-transparent');
+            });
+
+            // Show selected section
+            document.getElementById('section-' + tabId).classList.remove('hidden');
+            
+            // Highlight selected tab
+            const activeTab = document.getElementById('tab-' + tabId);
+            activeTab.classList.add('active', 'bg-slate-800');
+            activeTab.classList.remove('border-transparent');
+            activeTab.style.borderLeftColor = '#3b82f6'; // Tailwind blue-500
+
+            // If data tab is selected, render/update charts to ensure they fit container
+            if (tabId === 'data') {
+                renderCharts();
+            }
+        }
+
+        // --- Interactive Plan Accordion Logic ---
+        function toggleStep(element) {
+            // Check if already active
+            const isActive = element.classList.contains('active');
+            
+            // Remove active from all steps (optional: if you want only one open at a time)
+            document.querySelectorAll('.step-item').forEach(el => {
+                el.classList.remove('active');
+                el.querySelector('.step-content').style.display = 'none';
+            });
+
+            // Toggle current
+            if (!isActive) {
+                element.classList.add('active');
+                element.querySelector('.step-content').style.display = 'block';
+            }
+        }
+
+        // --- Chart.js Implementations ---
+        let scatterChartInstance = null;
+        let barChartInstance = null;
+
+        function renderCharts() {
+            // Chart 1: Scatter Chart (ROI vs Risk)
+            const ctxScatter = document.getElementById('scatterChart').getContext('2d');
+            
+            if (scatterChartInstance) {
+                scatterChartInstance.destroy();
+            }
+
+            scatterChartInstance = new Chart(ctxScatter, {
+                type: 'bubble', // Bubble looks better than scatter here
+                data: {
+                    datasets: [
+                        { label: 'LinkedIn B2B', data: [{x: 85, y: 30, r: 15}], backgroundColor: '#3b82f6' }, // High ROI, Low Risk
+                        { label: 'Cold Email', data: [{x: 60, y: 80, r: 12}], backgroundColor: '#ef4444' }, // Med ROI, High Risk (Spam Act)
+                        { label: 'SEO & Content', data: [{x: 75, y: 20, r: 18}], backgroundColor: '#10b981' }, // High ROI, Low Risk
+                        { label: 'Telemarketing', data: [{x: 40, y: 90, r: 10}], backgroundColor: '#f59e0b' }, // Low ROI, Very High Risk (DNC)
+                        { label: 'Webinars/Events', data: [{x: 90, y: 50, r: 16}], backgroundColor: '#8b5cf6' } // Very High ROI, Med Risk (Data collection)
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // CRITICAL for chart-container
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': Үр дүн=' + context.raw.x + '%, Эрсдэл=' + context.raw.y + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            title: { display: true, text: 'Маркетингийн Үр ашиг (ROI)' },
+                            min: 0, max: 100
+                        },
+                        y: { 
+                            title: { display: true, text: 'Хууль зөрчих эрсдэл (Compliance Risk)' },
+                            min: 0, max: 100
+                        }
+                    }
+                }
+            });
+
+            // Chart 2: Bar Chart (Buyer Priorities)
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            
+            if (barChartInstance) {
+                barChartInstance.destroy();
+            }
+
+            barChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['Дата Аюулгүй байдал / PDPA Нийцэл', 'Функц, боломжууд (Features)', 'Үнэ, Төлбөрийн нөхцөл', 'Хэрэглэгчийн дэмжлэг', 'Брэндийн нэр хүнд'],
+                    datasets: [{
+                        label: 'Шийдвэрт нөлөөлөх хувь (%)',
+                        data: [88, 75, 65, 50, 40],
+                        backgroundColor: [
+                            '#1e3a8a', // Dark blue
+                            '#94a3b8', 
+                            '#94a3b8', 
+                            '#cbd5e1', 
+                            '#cbd5e1'
+                        ],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // CRITICAL
+                    indexAxis: 'y', // Horizontal bar chart for better label reading
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.raw + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { min: 0, max: 100 }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
